@@ -369,7 +369,11 @@ async def forward_message(event: MessageCreated):
 
     success_count = 0
     error_chats = []
-    message_text = event.message.body.text
+    body = event.message.body
+    # MAX stores formatting separately from the text in body.markup.
+    # Rebuild HTML only for formatted messages so plain text stays literal.
+    message_text = body.html_text if body.markup and body.text is not None else body.text
+    message_format = Format.HTML if body.markup and body.text is not None else None
     message_attachments = []
     for attachment in event.message.body.attachments or []:
         attachment_type = getattr(attachment.type, "value", attachment.type)
@@ -398,6 +402,7 @@ async def forward_message(event: MessageCreated):
                 chat_id=chat_id,
                 text=message_text,
                 attachments=message_attachments,
+                format=message_format,
             )
             success_count += 1
         except Exception as e:
